@@ -1,0 +1,87 @@
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PORT = process.env.PORT || 3000;
+const API_KEY = process.env.OPENAI_API_KEY;
+
+const server = http.createServer(async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Content-Type", "application/json");
+
+  if (req.method === "GET" && req.url === "/") {
+    res.setHeader("Content-Type", "text/html");
+    return fs.createReadStream(path.join(__dirname, "index.html")).pipe(res);
+  }
+
+  if (req.method === "POST" && req.url === "/api/chat") {
+    if (!API_KEY) {
+      res.writeHead(500);
+      return res.end(JSON.stringify({
+        error: "AI API key is not configured."
+      }));
+    }
+
+    let body = "";
+    req.on("data", chunk => body += chunk);
+
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(body);
+
+        const languages = {
+          ha: "Hausa",
+          en: "English",
+          ar: "Arabic"
+        };
+
+        const response = await fetch(
+          "https://api.openai.com/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: "gpt-4o-mini",
+              messages: [
+                {
+                  role: "system",
+                  content: `You are Kinat, a helpful and respectful AI assistant. Reply in ${languages[data.language] || "Hausa"}.`
+                },
+                {
+                  role: "user",
+                  content: data.message
+                }
+              ]
+            })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error?.message || "AI request failed");
+        }
+
+        res.end(JSON.stringify({
+          reply: result.choices[0].message.content
+        }));
+
+      } catch (error) {
+        res.writeHead(500);
+        res.end(JSON.stringify({ error: error.message }));
+      }
+    });
+
+    return;
+  }
+
+  res.writeHead(404);
+  res.end(JSON.stringify({ error: "Not found" }));
+});
+
+server.listen(PORT, () => {
+  console.log(`Kinat is running on port ${PORT}`);
+});
