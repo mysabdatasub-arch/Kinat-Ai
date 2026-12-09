@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kinat AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#101522;color:white}
+header{padding:20px;background:#182235;text-align:center}
+header h1{margin:0;color:#69b7ff}
+main{max-width:700px;margin:auto;padding:20px}
+select,textarea,button{width:100%;padding:14px;margin:8px 0;border-radius:10px;font-size:16px}
+select,textarea{background:#202c40;color:white;border:1px solid #40516b}
+textarea{height:110px;resize:vertical}
+button{background:#2685df;color:white;border:0;font-weight:bold}
+#answer{background:#202c40;padding:16px;border-radius:12px;min-height:100px;white-space:pre-wrap}
+small{color:#aab8cc}
+</style>
+</head>
+<body>
+<header>
+<h1>Kinat AI</h1>
+<p>Your Smart AI Assistant</p>
+</header>
+<main>
+<label>Select Language</label>
+<select id="language">
+<option value="ha">Hausa</option>
+<option value="en">English</option>
+<option value="ar">العربية</option>
+</select>
+
+<h3>Talk to Kinat</h3>
+<textarea id="question" placeholder="Rubuta tambayarka anan..."></textarea>
+<button onclick="sendMessage()">Send Message</button>
+<button onclick="speak()">Read Answer Aloud</button>
+
+<h3>Kinat's Response</h3>
+<div id="answer">Sannu! Ni ce Kinat AI. Yaya zan taimake ka?</div>
+<br>
+<small>Kinat AI — Hausa, English and Arabic</small>
+</main>
+
+<script>
+async function sendMessage(){
+const q=document.getElementById("question").value.trim();
+const lang=document.getElementById("language").value;
+const answer=document.getElementById("answer");
+if(!q){answer.textContent="Please write a message first.";return;}
+answer.textContent="Kinat is preparing a response...";
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:q,language:lang})
+});
+const data=await response.json();
+answer.textContent=data.reply||data.error||"No response received.";
+}catch(e){
+answer.textContent="Kinat server is not connected yet. Please try again later.";
+}
+}
+function speak(){
+const text=document.getElementById("answer").textContent;
+const lang=document.getElementById("language").value;
+const voice=new SpeechSynthesisUtterance(text);
+voice.lang=lang==="ha"?"en-NG":lang==="ar"?"ar-SA":"en-US";
+speechSynthesis.speak(voice);
+}
+</script>
+</body>
+</html>
